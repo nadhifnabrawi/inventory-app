@@ -1,0 +1,43 @@
+version: "3.9"
+
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: inventory-app
+    restart: unless-stopped
+
+    ports:
+      - "8000:8000"
+
+    # Baca variabel dari file .env di root project
+    env_file:
+      - .env
+
+    # Environment tambahan (override jika perlu)
+    environment:
+      - APP_HOST=0.0.0.0
+      - APP_PORT=8000
+
+    # Mount source code untuk development hot-reload (opsional)
+    # Hapus volume ini untuk production build yang lebih bersih
+    volumes:
+      - ./app:/app/app
+      - ./templates:/app/templates
+
+    # Health check: pastikan uvicorn sudah ready
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/')"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+
+# ─── CATATAN PENGGUNAAN ──────────────────────────────────────
+# 1. Salin .env.example → .env
+# 2. Isi DATABASE_URL dengan connection string Neon Tech Anda:
+#    postgresql://user:pass@ep-xxxx.region.aws.neon.tech/dbname?sslmode=require
+# 3. Jalankan: docker-compose up --build
+# 4. Akses: http://localhost:8000
+# ─────────────────────────────────────────────────────────────
